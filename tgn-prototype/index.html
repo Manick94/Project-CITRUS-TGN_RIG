@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TGN-RIG · Project CITRUS</title>
+  <link rel="stylesheet" href="/src/main.css" />
+</head>
+<body>
+
+  <!-- ─── HEADER ──────────────────────────────────────────────────────── -->
+  <header id="header">
+    <div class="header-left">
+      <div class="logo">
+        <span class="logo-tgn">TGN</span><span class="logo-rig">-RIG</span>
+      </div>
+      <div class="tagline">Visual Close Study · Digital Models · AEC</div>
+    </div>
+    <div class="header-center">
+      <span id="active-tgn-title">— Select a TGN from the library —</span>
+    </div>
+    <div class="header-right">
+      <span class="badge">Project CITRUS</span>
+      <span class="version">v0.1 Demo</span>
+      <button class="btn-ghost" id="btn-orbit" title="Free orbit navigation">⊕ Free Orbit</button>
+    </div>
+  </header>
+
+  <!-- ─── MAIN LAYOUT ──────────────────────────────────────────────────── -->
+  <div id="app">
+
+    <!-- LEFT SIDEBAR: TGN Library + File Manager (tabbed) -->
+    <aside id="sidebar-left">
+
+      <!-- Tab bar -->
+      <div class="sidebar-tabs">
+        <button class="sidebar-tab active" id="tab-tgn"    data-panel="panel-tgn">TGN</button>
+        <button class="sidebar-tab"        id="tab-models" data-panel="panel-models">Models</button>
+      </div>
+
+      <!-- ── TGN PANEL ────────────────────────────────────────────── -->
+      <div id="panel-tgn" class="sidebar-panel">
+        <div class="panel-label">TGN LIBRARY</div>
+        <div id="tgn-list"><!-- Injected by ui.js --></div>
+
+        <div class="panel-divider"></div>
+        <div class="panel-label">ACTIVE TGN</div>
+        <div id="active-tgn-meta">
+          <div class="meta-row"><span class="meta-key">GUID</span><span class="meta-val" id="meta-guid">—</span></div>
+          <div class="meta-row"><span class="meta-key">Type</span><span class="meta-val" id="meta-arc-type">—</span></div>
+          <div class="meta-row"><span class="meta-key">Context</span><span class="meta-val" id="meta-context">—</span></div>
+          <div class="meta-row"><span class="meta-key">Arc t</span><span class="meta-val" id="meta-arc-t">—</span></div>
+          <div class="meta-row"><span class="meta-key">Elements</span><span class="meta-val" id="meta-elements">—</span></div>
+        </div>
+
+        <div class="panel-divider"></div>
+        <div class="panel-label">ABOUT TGN</div>
+        <p class="sidebar-note">
+          A <strong>TGN (TanGeriNe)</strong> is a portable data container capturing
+          <em>looking with intent</em> — scope volume, cinematic arc, filters, and
+          style controls in one shareable AEC study format.
+        </p>
+      </div>
+
+      <!-- ── MODELS PANEL ─────────────────────────────────────────── -->
+      <div id="panel-models" class="sidebar-panel hidden">
+        <div class="panel-label">UPLOAD MODEL</div>
+
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">↑</div>
+          <div class="upload-title">Drop files here</div>
+          <div class="upload-sub">or <span class="upload-link" id="upload-browse-link">browse</span></div>
+          <input type="file" id="file-input" accept=".glb,.gltf,.obj,.ifc,.fbx" multiple style="display:none" />
+          <div class="upload-formats">
+            <span class="fmt-tag fmt-ok">GLB</span>
+            <span class="fmt-tag fmt-ok">GLTF</span>
+            <span class="fmt-tag fmt-ok">OBJ</span>
+            <span class="fmt-tag fmt-soon">IFC</span>
+            <span class="fmt-tag fmt-soon">FBX</span>
+          </div>
+        </div>
+
+        <div class="panel-label" style="margin-top:8px;">LOADED FILES</div>
+        <div id="file-list">
+          <div class="file-empty">No models loaded yet.<br/>Upload a GLB, GLTF, or OBJ file above.</div>
+        </div>
+      </div>
+
+    </aside><!-- /sidebar-left -->
+
+    <!-- 3D VIEWPORT -->
+    <main id="viewport">
+      <canvas id="canvas"></canvas>
+
+      <!-- Viewport overlays -->
+      <div id="view-mode-badge" class="hidden">ORTHOGRAPHIC · DRAWING VIEW (P2)</div>
+
+      <!-- Arc editor badge (shown when edit mode active) -->
+      <div id="arc-edit-badge" class="hidden">
+        ✎ EDITING ARC
+        <span class="edit-legend">
+          <span style="color:#4ECDC4">● Pos</span>
+          <span style="color:#FF6B35">● P2</span>
+          <span style="color:#FFAA44">◆ LookAt</span>
+        </span>
+      </div>
+
+      <div id="arc-position-hud" class="hidden">
+        <div class="hud-dots">
+          <div class="hud-dot" id="hud-p1"><span>P1</span></div>
+          <div class="hud-line"><div class="hud-progress" id="hud-progress"></div></div>
+          <div class="hud-dot" id="hud-p2"><span>P2</span></div>
+          <div class="hud-line"><div class="hud-progress" id="hud-progress2"></div></div>
+          <div class="hud-dot" id="hud-p3"><span>P3</span></div>
+        </div>
+      </div>
+
+      <!-- Viewport tool buttons (top-right corner) -->
+      <div id="viewport-tools">
+        <button class="vp-tool-btn" id="btn-camera-helper" title="Toggle camera frustum helper">
+          <span class="vp-tool-icon">📷</span>
+          <span class="vp-tool-label">Camera</span>
+        </button>
+      </div>
+
+      <!-- Loading overlay -->
+      <div id="loading-overlay">
+        <div class="loading-inner">
+          <div class="loading-logo"><span class="logo-tgn">TGN</span><span class="logo-rig">-RIG</span></div>
+          <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+          <div class="loading-text" id="loading-text">Initializing scene…</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: Filters & Style -->
+    <aside id="sidebar-right">
+      <div class="panel-label">FILTERS</div>
+      <div id="filter-panel">
+        <label class="filter-item">
+          <input type="checkbox" id="filter-structural" checked />
+          <span class="filter-swatch swatch-structural"></span>
+          Structural
+          <span class="filter-count" id="count-structural"></span>
+        </label>
+        <label class="filter-item">
+          <input type="checkbox" id="filter-envelope" checked />
+          <span class="filter-swatch swatch-envelope"></span>
+          Envelope / Façade
+          <span class="filter-count" id="count-envelope"></span>
+        </label>
+        <label class="filter-item">
+          <input type="checkbox" id="filter-architectural" checked />
+          <span class="filter-swatch swatch-arch"></span>
+          Architectural
+          <span class="filter-count" id="count-arch"></span>
+        </label>
+        <label class="filter-item">
+          <input type="checkbox" id="filter-mep" checked />
+          <span class="filter-swatch swatch-mep"></span>
+          MEP Systems
+          <span class="filter-count" id="count-mep"></span>
+        </label>
+      </div>
+
+      <div class="panel-divider"></div>
+      <div class="panel-label">STYLE OVERRIDES</div>
+      <div id="style-panel">
+        <div class="style-row">
+          <label>Structural</label>
+          <input type="range" class="opacity-slider" id="opacity-structural" min="0" max="100" value="100" />
+          <span class="opacity-val" id="oval-structural">100%</span>
+        </div>
+        <div class="style-row">
+          <label>Envelope</label>
+          <input type="range" class="opacity-slider" id="opacity-envelope" min="0" max="100" value="35" />
+          <span class="opacity-val" id="oval-envelope">35%</span>
+        </div>
+        <div class="style-row">
+          <label>Architectural</label>
+          <input type="range" class="opacity-slider" id="opacity-arch" min="0" max="100" value="100" />
+          <span class="opacity-val" id="oval-arch">100%</span>
+        </div>
+        <div class="style-row">
+          <label>MEP</label>
+          <input type="range" class="opacity-slider" id="opacity-mep" min="0" max="100" value="100" />
+          <span class="opacity-val" id="oval-mep">100%</span>
+        </div>
+        <div class="style-row">
+          <label>Explode</label>
+          <input type="range" class="opacity-slider" id="explode-slider" min="0" max="100" value="0" />
+          <span class="opacity-val" id="oval-explode">0</span>
+        </div>
+      </div>
+
+      <div class="panel-divider"></div>
+      <div class="panel-label">TGN JSON PREVIEW</div>
+      <div id="tgn-json-wrap">
+        <pre id="tgn-json-preview">Select a TGN to preview data…</pre>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn-primary"   id="btn-export-tgn">↓ Export TGN JSON</button>
+        <button class="btn-secondary" id="btn-reset-styles">↺ Reset Styles</button>
+      </div>
+    </aside>
+  </div><!-- /app -->
+
+  <!-- ─── ARC WHEEL / TIMELINE ─────────────────────────────────────────── -->
+  <div id="arc-wheel">
+    <div class="arc-wheel-inner">
+      <div class="arc-wheel-left">
+        <button class="btn-arc" id="btn-arc-reset"     title="Reset to P1">⟵</button>
+        <button class="btn-arc" id="btn-arc-step-back" title="Step back">◀</button>
+      </div>
+      <div class="arc-wheel-center">
+        <div class="arc-labels">
+          <span>P1 · Perspective Entry</span>
+          <span>P2 · Drawing View</span>
+          <span>P3 · Perspective Exit</span>
+        </div>
+        <div class="arc-slider-wrap">
+          <div class="arc-p2-marker"></div>
+          <input type="range" id="arc-slider" min="0" max="1000" value="0" step="1" />
+        </div>
+      </div>
+      <div class="arc-wheel-right">
+        <button class="btn-arc"              id="btn-arc-step-fwd" title="Step forward">▶</button>
+        <button class="btn-arc btn-play"     id="btn-arc-play">▶ PLAY ARC</button>
+        <button class="btn-arc btn-edit-arc" id="btn-edit-arc" title="Edit arc control points in viewport">✎ Edit Arc</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "tgn-rig-prototype",
+  "version": "0.1.0",
+  "description": "TGN-RIG Prototype — Cinematic Visual Close Study for AEC Digital Models (Project CITRUS)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "start": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
